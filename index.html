@@ -3,11 +3,11 @@
 <title>BASIL GRAPHICS 1</title><style>
 *{box-sizing:border-box}body{margin:0;font-family:Arial;background:#0a0a2e;color:#fff;padding:14px}
 h1{color:gold;text-align:center}.card{background:#1a1a4a;padding:16px;border-radius:12px;margin:12px 0}
-input{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:none}
+input{width:100%;padding:12px;margin:7px 0;border-radius:8px;border:none;background:#fff;color:#000}
 button{width:100%;padding:14px;border:none;border-radius:8px;background:gold;font-weight:bold;margin:7px 0}
 button.sec{background:#fff}.row{display:flex;gap:10px}.hidden{display:none}
 label{font-size:13px;color:#ccc}img{width:100%;border-radius:10px;margin:8px 0}
-.green{color:#4cff4c}.gold{color:gold}
+.green{color:#4cff4c}.thumb{width:80px;height:80px;object-fit:cover;display:inline-block;margin:4px;border:2px solid gold;border-radius:8px}
 </style></head><body>
 <h1>BASIL GRAPHICS 1</h1>
 <p style="text-align:center">Welcome to Basil Graphics - Admin & Client Portal</p>
@@ -16,8 +16,8 @@ label{font-size:13px;color:#ccc}img{width:100%;border-radius:10px;margin:8px 0}
 <button class="sec" onclick="show('client')">CLIENT</button>
 </div></div>
 <div id="admin" class="card hidden"><h2>ADMIN LOGIN</h2>
-<input id="a_user" placeholder="Admin Username - basil graphics">
-<input id="a_pass" type="password" placeholder="Password - 2129">
+<input placeholder="Admin Username - basil graphics" id="a_user">
+<input type="password" placeholder="Password - 2129" id="a_pass">
 <button onclick="login()">LOGIN</button>
 <button class="sec" onclick="show('home')">BACK</button></div>
 <div id="adminPanel" class="hidden">
@@ -25,12 +25,15 @@ label{font-size:13px;color:#ccc}img{width:100%;border-radius:10px;margin:8px 0}
 <label>Client Name</label><input id="clientName" placeholder="Client Name">
 <label>Admin Pay Number</label><input id="payNum" value="0726316026">
 <label>Price</label><input id="price" type="number" value="100">
-<label>Photo Links - weka link za picha, tenganisha na koma</label><input id="photoLinks" placeholder="https://...jpg, https://...jpg">
+<label>CHOOSE PHOTOS - Bonyeza hapa kuchagua picha kutoka simu</label>
+<input type="file" id="photoFiles" accept="image/*" multiple onchange="handleFiles(this)">
+<div id="preview"></div>
+<p id="photoCount" style="color:gold;font-size:13px">Hujachagua picha bado</p>
 <button onclick="generateLink()">GENERATE CLIENT LINK</button>
 <div id="linkOut" style="word-break:break-all;margin-top:10px;color:gold"></div></div>
 <div class="card"><h2>2. APPROVE Payment</h2>
-<p style="font-size:13px">Client akikutumia M-Pesa Code, andika hapa ukiwa umeona pesa imeingia.</p>
-<label>Client M-Pesa Code (mfano QK7X...)</label><input id="mpesaIn" placeholder="Andika M-Pesa Code ya client">
+<p style="font-size:13px">Client akikutumia M-Pesa Code, andika hapa ukiwa umeona pesa imeingia. Weka CODE peke yake, sio ujumbe mzima. Mfano: ULKB1711YN</p>
+<label>Client M-Pesa Code</label><input id="mpesaIn" placeholder="Mfano ULKB1711YN">
 <button onclick="approve()">APPROVE & CREATE UNLOCK CODE</button>
 <div id="approveOut" style="margin-top:10px;color:#4cff4c;word-break:break-all"></div></div>
 <button class="sec" onclick="show('home')">BACK TO HOME</button></div>
@@ -39,22 +42,22 @@ label{font-size:13px;color:#ccc}img{width:100%;border-radius:10px;margin:8px 0}
 <p><b>STEP 1:</b> Lipa kwanza, halafu andika M-Pesa Code uliyotumiwa.</p>
 <input id="c_name" placeholder="Your Name">
 <input id="c_pay" placeholder="Your Payment Number">
-<input id="c_mpesa" placeholder="Your M-Pesa Code - e.g QK7X...">
+<input id="c_mpesa" placeholder="Your M-Pesa Code - e.g ULKB1711YN">
 <button onclick="submitPay()">SUBMIT PAYMENT</button>
-<div id="step1Out" style="margin-top:10px"></div>
-<hr>
+<div id="step1Out" style="margin-top:10px"></div><hr>
 <p><b>STEP 2:</b> Admin akiku-approve, atakutumia Unlock Code. Andika hapa:</p>
 <input id="c_unlock" placeholder="Unlock Code from Admin">
 <button onclick="unlockPhotos()">UNLOCK MY PHOTOS</button>
 <div id="clientOut" style="margin-top:10px"></div>
 <button class="sec" onclick="show('home')">BACK</button></div>
 <script>
-var currentUnlock=""; var currentImgs="";
+var currentUnlock=""; var chosenPhotos=[];
 function show(id){['home','admin','adminPanel','client'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');window.scrollTo(0,0)}
 function login(){var u=document.getElementById('a_user').value.trim().toLowerCase();var p=document.getElementById('a_pass').value.trim();if(u==='basil graphics'&&p==='2129'){show('adminPanel')}else{alert('Wrong Admin or Password')}}
-function generateLink(){var n=document.getElementById('clientName').value||'Client';var pr=document.getElementById('price').value||100;var pay=document.getElementById('payNum').value||'0726316026';var imgs=document.getElementById('photoLinks').value||'';currentImgs=imgs;var link=location.origin+location.pathname+'?client='+encodeURIComponent(n)+'&price='+pr+'&pay='+encodeURIComponent(pay)+'&imgs='+encodeURIComponent(imgs);document.getElementById('linkOut').innerHTML='Copy hii link mtumie client:<br><b>'+link+'</b>';alert('Link Generated!')}
-function approve(){var m=document.getElementById('mpesaIn').value.trim().toUpperCase();if(!m){alert('Andika M-Pesa Code kwanza');return}var unlock='BG-'+m.slice(-4)+'-'+Math.floor(100+Math.random()*900);currentUnlock=unlock;var imgs=document.getElementById('photoLinks').value||currentImgs;var n=document.getElementById('clientName').value||'Client';var link2=location.origin+location.pathname+'?client='+encodeURIComponent(n)+'&unlock='+encodeURIComponent(unlock)+'&imgs='+encodeURIComponent(imgs);document.getElementById('approveOut').innerHTML='APPROVED!<br>1. Mtumie client Unlock Code: <b>'+unlock+'</b><br><br>2. Au mtumie hii link iliyo-approved:<br><b>'+link2+'</b>';alert('Approved! Unlock Code: '+unlock)}
+function handleFiles(inp){chosenPhotos=[];document.getElementById('preview').innerHTML='';var files=inp.files;if(!files.length)return;Array.from(files).forEach(function(f){var r=new FileReader();r.onload=function(e){chosenPhotos.push(e.target.result);document.getElementById('preview').innerHTML+='<img class="thumb" src="'+e.target.result+'">';document.getElementById('photoCount').innerHTML=chosenPhotos.length+' picha zimechaguliwa ✅';try{localStorage.setItem('bg_photos',JSON.stringify(chosenPhotos))}catch(e){}};r.readAsDataURL(f)})}
+function generateLink(){var n=document.getElementById('clientName').value||'Client';var pr=document.getElementById('price').value||100;var pay=document.getElementById('payNum').value||'0726316026';if(!chosenPhotos.length){try{chosenPhotos=JSON.parse(localStorage.getItem('bg_photos')||'[]')}catch(e){}}if(!chosenPhotos.length){alert('Chagua picha kwanza! Bonyeza CHOOSE PHOTOS');return}var link=location.origin+location.pathname+'?client='+encodeURIComponent(n)+'&price='+pr+'&pay='+encodeURIComponent(pay)+'&count='+chosenPhotos.length;document.getElementById('linkOut').innerHTML='Copy hii link mtumie client:<br><b>'+link+'</b><br><br>Picha zimehifadhiwa kwenye hii simu. Client akifungua kwa simu hii hii, ataona picha baada ya Unlock.';alert('Link Generated! Picha: '+chosenPhotos.length)}
+function approve(){var m=document.getElementById('mpesaIn').value.trim().toUpperCase().split(' ')[0];if(!m){alert('Andika M-Pesa Code kwanza');return}document.getElementById('mpesaIn').value=m;var unlock='BG-'+m.slice(-4)+'-'+Math.floor(100+Math.random()*900);currentUnlock=unlock;try{localStorage.setItem('bg_unlock_'+m,unlock);localStorage.setItem('bg_last_unlock',unlock)}catch(e){}var n=document.getElementById('clientName').value||'Client';document.getElementById('approveOut').innerHTML='APPROVED!<br>M-Pesa Code: <b>'+m+'</b><br>Mtume client Unlock Code: <b>'+unlock+'</b>';alert('Approved! Unlock Code: '+unlock)}
 function submitPay(){var m=document.getElementById('c_mpesa').value.trim();if(!m){alert('Andika M-Pesa Code kwanza');return}document.getElementById('step1Out').innerHTML='<b class="green">Payment Submitted!</b><br>Tuma hii M-Pesa Code kwa Admin kwa WhatsApp: <b>'+m+'</b><br>Admin akiona pesa, atakutumia Unlock Code.'}
-function unlockPhotos(){var e=document.getElementById('c_unlock').value.trim();var q=new URLSearchParams(location.search);var real=q.get('unlock')||currentUnlock;if(!real){document.getElementById('clientOut').innerHTML='<b style="color:red">Admin bado haja-approve. Tuma M-Pesa Code kwa Admin kwanza.</b>';return}if(e!==real){document.getElementById('clientOut').innerHTML='<b style="color:red">Wrong Unlock Code! Uliza Admin Code sahihi.</b>';return}var imgsStr=q.get('imgs')||currentImgs;if(!imgsStr){document.getElementById('clientOut').innerHTML='<b>Approved! Lakini Admin bado hajaweka picha.</b>';return}var arr=imgsStr.split(',');var html='<h3 class="green">Payment Verified! Here are your photos:</h3>';arr.forEach(function(u){u=u.trim();if(u){html+='<img src="'+u+'"><br><a href="'+u+'" download style="color:gold">Download Photo</a><br>'}});document.getElementById('clientOut').innerHTML=html}
+function unlockPhotos(){var e=document.getElementById('c_unlock').value.trim();var q=new URLSearchParams(location.search);var real=q.get('unlock')||currentUnlock||localStorage.getItem('bg_last_unlock')||'';if(!real){document.getElementById('clientOut').innerHTML='<b style="color:red">Admin bado haja-approve. Tuma M-Pesa Code kwa Admin kwanza.</b>';return}if(e!==real){document.getElementById('clientOut').innerHTML='<b style="color:red">Wrong Unlock Code! Uliza Admin Code sahihi.</b>';return}var imgs=[];try{imgs=JSON.parse(localStorage.getItem('bg_photos')||'[]')}catch(e){}if(!imgs.length){document.getElementById('clientOut').innerHTML='<b>Approved! Lakini picha hazikupatikana kwenye hii simu. Admin achague picha tena kwenye simu hii.</b>';return}var html='<h3 class="green">Payment Verified! Here are your photos:</h3>';imgs.forEach(function(u){html+='<img src="'+u+'"><br><a href="'+u+'" download="basil-photo.jpg" style="color:gold">Download Photo</a><br><br>'});document.getElementById('clientOut').innerHTML=html}
 var q=new URLSearchParams(location.search);if(q.get('client')){show('client');document.getElementById('c_name').value=q.get('client');if(q.get('price')){document.getElementById('payInfo').innerHTML='Lipa <b>Ksh '+q.get('price')+'</b> kwa <b>'+(q.get('pay')||'0726316026')+'</b> halafu andika M-Pesa Code.'}if(q.get('unlock')){document.getElementById('c_unlock').value=q.get('unlock');document.getElementById('clientOut').innerHTML='<b class="green">Link yako imesha-approved na Admin! Bonyeza UNLOCK MY PHOTOS kuona picha.</b>'}}
 </script></body></html>
